@@ -3,6 +3,8 @@ package interpreter.model.stmt;
 import interpreter.exceptions.MyException;
 import interpreter.model.PrgState;
 
+import java.util.Optional;
+
 public interface IStmt {
-    PrgState execute(PrgState prgState) throws MyException;
+    Optional<PrgState> execute(PrgState prgState) throws MyException;
 }

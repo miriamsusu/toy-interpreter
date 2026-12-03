@@ -5,14 +5,16 @@ import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.type.IType;
 
+import java.util.Optional;
+
 public record VarDeclStmt(String name, IType type) implements IStmt {
     @Override
-    public PrgState execute(PrgState prgState) throws MyException {
+    public Optional<PrgState> execute(PrgState prgState) throws MyException {
         var symTable = prgState.getSymTable();
         if(symTable.isDefined(name))
             throw new StatementException("variable " + name + " is already declared");
         symTable.put(name, type.defaultValue());
-        return prgState;
+        return Optional.empty();
     }
 
     @Override
