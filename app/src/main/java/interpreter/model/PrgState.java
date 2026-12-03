@@ -1,11 +1,14 @@
 package interpreter.model;
 
+import interpreter.exceptions.MyException;
+import interpreter.exceptions.StatementException;
 import interpreter.model.adt.*;
 import interpreter.model.stmt.IStmt;
 import interpreter.model.value.IValue;
 import interpreter.model.value.StringValue;
 
 import java.io.BufferedReader;
+import java.util.Optional;
 import java.util.TreeMap;
 
 public class PrgState {
@@ -15,6 +18,10 @@ public class PrgState {
     private IDictionary<StringValue, BufferedReader> fileTable;
     private IHeap heap;
     private final IStmt originalProgram;
+    private final int id;
+    private static int nextId;
+
+    private static synchronized int newId() { return nextId++; }
     public PrgState(IStack<IStmt> exeStack, IDictionary<String, IValue> symTable,
                     IList<IValue> out,
                     IDictionary<StringValue, BufferedReader> fileTable, IHeap heap,
@@ -25,12 +32,15 @@ public class PrgState {
         this.originalProgram = program;
         this.heap=heap;
         this.fileTable=fileTable;
+        this.id = newId();
         exeStack.push(program);
     }
     public static PrgState of(IStmt program){
         return new PrgState(new MyStack<>(), new MyDictionary<>(), new MyList<>(),
                 new MyDictionary<>(),new MyHeap() ,program);
     }
+    public int getId() { return id; }
+    public boolean isNotCompleted() { return !exeStack.isEmpty(); }
     public IStack<IStmt> getExeStack() { return exeStack; }
     public IDictionary<String, IValue> getSymTable() { return symTable; }
     public IList<IValue> getOut() { return out; }
@@ -66,5 +76,12 @@ public class PrgState {
                 + "Out: " + out + "\n"
                 + "FileTable: " + fileTable.toMap().keySet() + "\n"
                 + "Heap: " + new TreeMap<>(heap.getContent()) + "\n";
+    }
+
+    public Optional<PrgState> oneStep() throws MyException {
+        if (exeStack.isEmpty())
+            throw new StatementException("program state stack is empty");
+        IStmt crtStmt = exeStack.pop();
+        return crtStmt.execute(this);
     }
 }
