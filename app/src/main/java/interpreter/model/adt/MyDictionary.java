@@ -13,12 +13,12 @@ public class MyDictionary<K, V> implements IDictionary<K, V> {
     }
 
     @Override
-    public boolean isDefined(K key) {
+    public synchronized boolean isDefined(K key) {
         return map.containsKey(key);
     }
 
     @Override
-    public V lookup(K key) {
+    public synchronized V lookup(K key) {
         if (!map.containsKey(key)) {
             throw new ADTException("Key " + key + " is not defined");
         }
@@ -26,7 +26,7 @@ public class MyDictionary<K, V> implements IDictionary<K, V> {
     }
 
     @Override
-    public void put(K key, V value) {
+    public synchronized void put(K key, V value) {
         if (map.containsKey(key)) {
             throw new ADTException("Key " + key + " is already defined");
         }
@@ -34,7 +34,7 @@ public class MyDictionary<K, V> implements IDictionary<K, V> {
     }
 
     @Override
-    public void remove(K key) throws ADTException {
+    public synchronized void remove(K key) throws ADTException {
         if(!map.containsKey(key)){
             throw new ADTException("Invalid key!");
         }
@@ -42,12 +42,20 @@ public class MyDictionary<K, V> implements IDictionary<K, V> {
     }
 
     @Override
-    public Map<K, V> toMap() {
+    public synchronized Map<K, V> toMap() {
         return Map.copyOf(map);
     }
 
     @Override
-    public void update(K key, V value) {
+    public IDictionary<K, V> copy() {
+        var copy=new MyDictionary<K,V>();
+        map.forEach(copy::put);
+
+        return copy;
+    }
+
+    @Override
+    public synchronized void update(K key, V value) {
         if (!map.containsKey(key)) {
             throw new ADTException("Key " + key + " is not defined");
         }
@@ -55,7 +63,7 @@ public class MyDictionary<K, V> implements IDictionary<K, V> {
     }
 
     @Override
-    public String toString() {
+    public synchronized String toString() {
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<K, V> entry : map.entrySet()) {
             sb.append(entry.getKey()).append(" -> ").append(entry.getValue()).append("\n");
