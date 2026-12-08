@@ -34,7 +34,6 @@ class WhileStmtTest {
         new VarDeclStmt("v", new IntType()).execute(state);
     }
 
-    /** Runs the loop to the end, one statement at a time, like Controller.allStep. */
     private void runLoopFrom(int start) throws MyException {
         state.getSymTable().update("v", new IntValue(start));
         state.getExeStack().push(loop);

@@ -34,14 +34,14 @@ class ControllerTest {
         return dir.resolve("log.txt").toString();
     }
 
-    private PrgState run(IStmt program) throws MyException {
+    private PrgState run(IStmt program) throws MyException, InterruptedException {
         PrgState state = PrgState.of(program);
         new Controller(new Repository(state, logFile()), false).allStep();   // display off
         return state;
     }
 
     @Test
-    void example1PrintsTwo() throws MyException {
+    void example1PrintsTwo() throws Exception {
         PrgState state = run(Examples.EX1);
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(1, state.getOut().size());
@@ -49,7 +49,7 @@ class ControllerTest {
     }
 
     @Test
-    void example2PrintsEighteen() throws MyException {
+    void example2PrintsEighteen() throws Exception {
         PrgState state = run(Examples.EX2);
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(1, state.getOut().size());
@@ -57,7 +57,7 @@ class ControllerTest {
     }
 
     @Test
-    void example3PrintsTwo() throws MyException {
+    void example3PrintsTwo() throws Exception {
         PrgState state = run(Examples.EX3);
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(1, state.getOut().size());
@@ -65,7 +65,7 @@ class ControllerTest {
     }
 
     @Test
-    void example1HasFinalSymTable() throws MyException {
+    void example1HasFinalSymTable() throws Exception {
         PrgState state = run(Examples.EX1);
         assertEquals(new IntValue(2), state.getSymTable().lookup("v"));
     }
@@ -93,7 +93,7 @@ class ControllerTest {
     }
 
     @Test
-    void example5PrintsFive() throws MyException {
+    void example5PrintsFive() throws Exception {
         PrgState state = run(Examples.EX5);
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(1, state.getOut().size());
@@ -117,18 +117,18 @@ class ControllerTest {
     }
 
     @Test
-    void logFileHasTheInitialStateAndTwoStatesPerStep() throws Exception {
+    void logFileHasTwoStatesPerStepForOneThread() throws Exception {
         // 5 steps: two CompStmt splits, the declaration, the assignment, the print;
-        // each step is logged before and after the garbage collection, plus the initial state
+        // oneStepForAllPrg logs every thread before and after each step (A5)
         run(Examples.EX1);
         String log = Files.readString(dir.resolve("log.txt"));
-        assertEquals(1 + 2 * 5, log.split("ExeStack:", -1).length - 1);
+        assertEquals(2 * 5, log.split("ExeStack:", -1).length - 1);
     }
 
     // ---------- the heap and while examples (A4) ----------
 
     @Test
-    void example6PrintsTheReferences() throws MyException {
+    void example6PrintsTheReferences() throws Exception {
         PrgState state = run(Examples.EX6);
         assertEquals(Map.of(1, new IntValue(20), 2, new RefValue(1, new IntType())),
                 state.getHeap().getContent());
@@ -139,7 +139,7 @@ class ControllerTest {
     }
 
     @Test
-    void example7PrintsTwentyAndTwentyFive() throws MyException {
+    void example7PrintsTwentyAndTwentyFive() throws Exception {
         PrgState state = run(Examples.EX7);
         assertEquals(Map.of(1, new IntValue(20), 2, new RefValue(1, new IntType())),
                 state.getHeap().getContent());
@@ -147,7 +147,7 @@ class ControllerTest {
     }
 
     @Test
-    void example8PrintsTwentyAndThirtyFive() throws MyException {
+    void example8PrintsTwentyAndThirtyFive() throws Exception {
         PrgState state = run(Examples.EX8);
         assertEquals(Map.of(1, new IntValue(30)), state.getHeap().getContent());
         assertEquals(new RefValue(1, new IntType()), state.getSymTable().lookup("v"));
@@ -155,24 +155,53 @@ class ControllerTest {
     }
 
     @Test
-    void example9PrintsTwentyWithTheSafeCollector() throws MyException {
+    void example9PrintsTwentyWithTheSafeCollector() throws Exception {
         PrgState state = run(Examples.EX9);
         assertEquals(List.of(new IntValue(20)), state.getOut().toList());
     }
 
     @Test
-    void example10PrintsFourDownToZero() throws MyException {
+    void example10PrintsFourDownToZero() throws Exception {
         PrgState state = run(Examples.EX10);
         assertEquals(List.of(new IntValue(4), new IntValue(3), new IntValue(2), new IntValue(1), new IntValue(0)),
                 state.getOut().toList());
     }
 
+    // ---------- fork (A5) ----------
+
     @Test
-    void garbageCollectorRemovesAnUnreachableLocation() throws MyException {
-        // Ref int v; new(v, 20); new(v, 30): location 1 becomes garbage
+    void example11ForkSharesTheHeapButNotTheSymTable() throws Exception {
+        PrgState main = run(Examples.EX11);
+        // the main thread prints 10 then rH(a) = 30 (the child already wrote it),
+        // the child prints its own v = 32 and then 30
+        assertEquals(List.of(new IntValue(10), new IntValue(30), new IntValue(32), new IntValue(30)),
+                main.getOut().toList());
+        assertEquals(new IntValue(10), main.getSymTable().lookup("v"));   // the child's v = 32 did not leak
+        assertEquals(Map.of(1, new IntValue(30)), main.getHeap().getContent());
+    }
+
+    @Test
+    void forkCreatesAChildWithACopyOfTheSymTable() throws MyException {
+        PrgState parent = PrgState.of(new NopStmt());
+        parent.getSymTable().put("v", new IntValue(1));
+        PrgState child = new interpreter.model.stmt.ForkStmt(new NopStmt()).execute(parent).orElseThrow();
+        child.getSymTable().update("v", new IntValue(2));
+        assertEquals(new IntValue(1), parent.getSymTable().lookup("v"));
+        assertSame(parent.getHeap(), child.getHeap());
+        assertSame(parent.getOut(), child.getOut());
+        assertSame(parent.getFileTable(), child.getFileTable());
+        assertNotEquals(parent.getId(), child.getId());
+    }
+
+    @Test
+    void garbageCollectorRemovesAnUnreachableLocation() throws Exception {
+        // Ref int v; new(v, 20); new(v, 30); nop: location 1 becomes garbage.
+        // In A5 the GC runs BEFORE each step, so a last statement (nop) is needed
+        // for a collection to happen after the second new.
         IStmt program = new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
                 new CompStmt(new NewStmt("v", new ValueExp(new IntValue(20))),
-                        new NewStmt("v", new ValueExp(new IntValue(30)))));
+                        new CompStmt(new NewStmt("v", new ValueExp(new IntValue(30))),
+                                new NopStmt())));
         PrgState state = run(program);
         assertEquals(Map.of(2, new IntValue(30)), state.getHeap().getContent());
     }
@@ -180,8 +209,7 @@ class ControllerTest {
     @Test
     void oneStepExecutesOnlyTheTopStatement() throws MyException {
         PrgState state = PrgState.of(new NopStmt());
-        Controller controller = new Controller(new Repository(state, logFile()), false);
-        controller.oneStep(state);
+        state.oneStep();
         assertTrue(state.getExeStack().isEmpty());
     }
 
@@ -189,8 +217,7 @@ class ControllerTest {
     void oneStepOnEmptyStackThrows() throws MyException {
         PrgState state = PrgState.of(new NopStmt());
         state.getExeStack().pop();   // empty the stack
-        Controller controller = new Controller(new Repository(state, logFile()), false);
-        var ex = assertThrows(StatementException.class, () -> controller.oneStep(state));
+        var ex = assertThrows(StatementException.class, state::oneStep);
         assertEquals("program state stack is empty", ex.getMessage());
     }
 

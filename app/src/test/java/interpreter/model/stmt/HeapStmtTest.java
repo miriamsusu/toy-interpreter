@@ -91,7 +91,6 @@ class HeapStmtTest {
 
     @Test
     void writeToAnAddressNotInTheHeapThrows() {
-        // v is only declared: (0, int), and address 0 is never allocated
         assertThrows(StatementException.class, () -> new WriteHeapStmt("v", num(1)).execute(state));
     }
 

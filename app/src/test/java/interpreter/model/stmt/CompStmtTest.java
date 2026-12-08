@@ -11,6 +11,8 @@ import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class CompStmtTest {
@@ -50,6 +52,6 @@ class CompStmtTest {
 
     @Test
     void returnsTheSameState() throws MyException {
-        assertSame(state, new CompStmt(first, second).execute(state));
+        assertSame(Optional.empty(), new CompStmt(first, second).execute(state));
     }
 }
