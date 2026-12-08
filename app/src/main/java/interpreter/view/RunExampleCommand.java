@@ -21,6 +21,8 @@ public class RunExampleCommand extends Command {
             controller.allStep();
         } catch (MyException e) { // errors the controller cannot solve
             System.out.println("Error: " + e.getMessage());
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
         }
     }
 }
