@@ -47,7 +47,7 @@ public class MyDictionary<K, V> implements IDictionary<K, V> {
     }
 
     @Override
-    public IDictionary<K, V> copy() {
+    public synchronized IDictionary<K, V> copy() {
         var copy=new MyDictionary<K,V>();
         map.forEach(copy::put);
 
