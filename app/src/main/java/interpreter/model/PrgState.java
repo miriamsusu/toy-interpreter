@@ -55,6 +55,7 @@ public class PrgState {
 
     public String toLogString(){
         var sb=new StringBuilder();
+        sb.append("Id: ").append(id).append('\n');
         sb.append("ExeStack:\n");
         exeStack.toList().forEach(s->sb.append(s).append('\n'));
         sb.append("SymTable:\n");
@@ -71,7 +72,8 @@ public class PrgState {
     }
     @Override
     public String toString() {
-        return "ExeStack: " + exeStack + "\n"
+        return "Id: " + id + "\n"
+                + "ExeStack: " + exeStack + "\n"
                 + "SymTable:\n" + symTable
                 + "Out: " + out + "\n"
                 + "FileTable: " + fileTable.toMap().keySet() + "\n"
