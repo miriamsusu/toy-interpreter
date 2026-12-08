@@ -9,6 +9,8 @@ import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class NopStmtTest {
@@ -24,7 +26,7 @@ class NopStmtTest {
 
     @Test
     void returnsTheSameState() throws MyException {
-        assertSame(state, new NopStmt().execute(state));
+        assertSame(Optional.empty(), new NopStmt().execute(state));
     }
 
     @Test
