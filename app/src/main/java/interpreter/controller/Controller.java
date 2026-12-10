@@ -65,20 +65,20 @@ public class Controller {
         try {
             List<PrgState> prgList = removeCompletedPrg(repo.getPrgList());
             while (!prgList.isEmpty()) {
-                collectGarbage(prgList); // section 2.7
+                collectGarbage(prgList);
                 oneStepForAllPrg(prgList);
                 prgList = removeCompletedPrg(repo.getPrgList());
             }
         } finally {
-            executor.shutdownNow(); // also after an error
+            executor.shutdownNow();
         }
     }
 
     private void collectGarbage(List<PrgState> prgList) {
         Set<Integer> roots = getAddrFromSymTable(prgList.stream()
                 .flatMap(p -> p.getSymTable().toMap().values().stream())
-                .toList()); // the values of ALL SymTables
-        IHeap heap = prgList.getFirst().getHeap(); // shared by all threads
+                .toList());
+        IHeap heap = prgList.getFirst().getHeap();
         heap.setContent(safeGarbageCollector(roots, heap.getContent()));
     }
 }
